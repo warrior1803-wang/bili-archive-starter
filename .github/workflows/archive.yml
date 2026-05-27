@@ -1,0 +1,39 @@
+name: Archive Bilibili Interactions
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run archiver
+        env:
+          BILI_COOKIE: ${{ secrets.BILI_COOKIE }}
+          BILI_PIPELINE_BARK_KEY: ${{ secrets.BILI_PIPELINE_BARK_KEY }}
+        run: python -m bili_archive.archive
+
+      - name: Commit archive updates
+        run: |
+          git config user.name "bili-archive-bot"
+          git config user.email "bili-archive-bot@users.noreply.github.com"
+          git add archives
+          git commit -m "Archive Bilibili interactions" || exit 0
+          git push

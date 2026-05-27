@@ -1,0 +1,14 @@
+# Copy this file to videos.toml and choose how to discover videos.
+
+# Discover already-published videos from the Bilibili account behind BILI_COOKIE.
+# This does not upload, publish, edit, or delete videos.
+[discover_uploads]
+enabled = true
+mid = "auto"
+limit = 50
+
+# Optional extra videos. Placeholder entries are ignored.
+
+[[videos]]
+bvid = "BVxxxxxxxxxx"
+title = "Optional extra video"
