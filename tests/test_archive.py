@@ -1,4 +1,5 @@
 from pathlib import Path
+from datetime import datetime, timezone
 import sys
 import tempfile
 import types
@@ -7,7 +8,7 @@ from unittest.mock import patch
 
 sys.modules.setdefault("requests", types.SimpleNamespace(Session=object))
 
-from bili_archive.archive import archive_comments, archive_dir_name, render_markdown
+from bili_archive.archive import archive_comments, archive_dir_name, maybe_send_summary_notification, render_markdown
 from bili_archive.storage import write_json
 from bili_archive.bili_api import BiliApi, CommentsDisabledError
 from bili_archive.config import Video, get_bark_key, load_config
@@ -80,6 +81,26 @@ class ArchiveTests(unittest.TestCase):
             self.assertTrue(new_dir.exists())
             self.assertTrue((new_dir / "README.md").exists())
             self.assertTrue((Path(tmpdir) / "README.md").exists())
+
+    def test_summary_notification_sends_existing_pending_after_interval(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir, patch(
+            "bili_archive.archive.NOTIFY_STATE_PATH", Path(tmpdir) / ".notify_state.json"
+        ), patch(
+            "bili_archive.archive.now_utc",
+            return_value=datetime(2026, 5, 28, 4, 30, tzinfo=timezone.utc),
+        ), patch("bili_archive.archive.bark") as bark:
+            write_json(
+                Path(tmpdir) / ".notify_state.json",
+                {
+                    "last_notified_at": "2026-05-27T16:15:00+00:00",
+                    "pending_comments": 4,
+                    "pending_danmaku": 15,
+                },
+            )
+
+            maybe_send_summary_notification(0, 0)
+
+            bark.assert_called_once()
 
     def test_load_config_uses_discover_uploads_name(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

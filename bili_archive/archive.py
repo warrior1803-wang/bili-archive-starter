@@ -294,13 +294,13 @@ def load_notify_state(now: datetime) -> dict:
 
 
 def maybe_send_summary_notification(total_comments: int, total_danmaku: int) -> None:
-    if not total_comments and not total_danmaku:
-        return
-
     now = now_utc()
     state = load_notify_state(now)
     pending_comments = int(state.get("pending_comments") or 0) + total_comments
     pending_danmaku = int(state.get("pending_danmaku") or 0) + total_danmaku
+    if not pending_comments and not pending_danmaku:
+        return
+
     last_notified_at = parse_iso_datetime(state.get("last_notified_at"), now)
 
     if now - last_notified_at >= NOTIFY_INTERVAL:
